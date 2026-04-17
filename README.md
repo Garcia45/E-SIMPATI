@@ -144,6 +144,20 @@ resources/js/
 - **Role-based access**: Middleware `RoleMiddleware` untuk admin/sekolah/donatur
 - **Sekolah approval**: Middleware `CheckSekolahApproved` sebelum kelola data siswa
 
+## Catatan Mingguan
+
+### Minggu 1 — 13–17 April 2026
+
+| Hari | Kegiatan |
+|------|----------|
+| Senin, 13 Apr | Instalasi PHP 8.x dan konfigurasi environment lokal |
+| Selasa, 14 Apr | Instalasi Composer dan verifikasi dependensi PHP |
+| Rabu, 15 Apr | Instalasi Laragon, setup virtual host dan MySQL lokal |
+| Kamis, 16 Apr | Buat repository GitHub, initial commit, konfigurasi `.gitignore` |
+| Jumat, 17 Apr | Push project ke GitHub, sinkronisasi branch main |
+
+---
+
 ## Tim Pengembang
 
 **Kelompok 489 - PPL**
