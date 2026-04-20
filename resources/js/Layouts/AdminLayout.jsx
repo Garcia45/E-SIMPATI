@@ -28,6 +28,12 @@ export default function AdminLayout({ children }) {
                                 >
                                     Pendaftaran Sekolah
                                 </Link>
+                                <Link
+                                    href={route('admin.akun')}
+                                    className="px-3 py-2 rounded-md text-sm font-medium hover:bg-indigo-600 transition"
+                                >
+                                    Manajemen Akun
+                                </Link>
                             </div>
                         </div>
                         <div className="flex items-center space-x-4">

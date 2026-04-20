@@ -14,11 +14,19 @@ class SekolahController extends Controller
         $sekolah = Auth::user()->sekolah;
 
         $siswas = $sekolah
-            ? $sekolah->siswas()->latest()->get()
+            ? Siswa::select('id', 'nama_siswa', 'kelas_siswa', 'tingkat_sekolah', 'jenis_kebutuhan', 'nominal_bantuan', 'status_siswa', 'created_at')
+                ->where('sekolah_id', $sekolah->id)
+                ->latest()
+                ->get()
             : collect();
 
         return Inertia::render('Sekolah/Dashboard', [
-            'sekolah' => $sekolah,
+            'sekolah' => $sekolah ? [
+                'id' => $sekolah->id,
+                'nama_sekolah' => $sekolah->nama_sekolah,
+                'kota_sekolah' => $sekolah->kota_sekolah,
+                'status_akun' => $sekolah->status_akun,
+            ] : null,
             'siswas' => $siswas,
             'statusAkun' => $sekolah?->status_akun ?? 'pending',
         ]);
@@ -57,7 +65,10 @@ class SekolahController extends Controller
     public function edit(int $id)
     {
         $sekolah = Auth::user()->sekolah;
-        $siswa = $sekolah->siswas()->findOrFail($id);
+        $siswa = Siswa::select('id', 'nama_siswa', 'kelas_siswa', 'tingkat_sekolah', 'jenis_kebutuhan', 'nominal_bantuan')
+            ->where('sekolah_id', $sekolah->id)
+            ->where('id', $id)
+            ->firstOrFail();
 
         return Inertia::render('Sekolah/EditSiswa', [
             'siswa' => $siswa,
