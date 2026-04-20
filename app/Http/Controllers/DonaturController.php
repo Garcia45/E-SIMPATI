@@ -12,33 +12,20 @@ class DonaturController extends Controller
 {
     public function dashboard()
     {
-        $siswas = Siswa::with('sekolah')
+        $siswas = Siswa::select('siswas.id', 'nama_siswa', 'sekolah_id', 'tingkat_sekolah', 'jenis_kebutuhan', 'nominal_bantuan', 'status_siswa')
+            ->join('sekolahs', 'siswas.sekolah_id', '=', 'sekolahs.id')
             ->where('status_siswa', 'butuh_bantuan')
-            ->get()
-            ->map(function ($siswa) {
-                return [
-                    'id' => $siswa->id,
-                    'nama_siswa' => $siswa->nama_siswa,
-                    'nama_sekolah' => $siswa->sekolah->nama_sekolah,
-                    'kota_sekolah' => $siswa->sekolah->kota_sekolah,
-                    'tingkat_sekolah' => $siswa->tingkat_sekolah,
-                    'jenis_kebutuhan' => $siswa->jenis_kebutuhan,
-                    'nominal_bantuan' => $siswa->nominal_bantuan,
-                    'status_siswa' => $siswa->status_siswa,
-                ];
-            });
+            ->select('siswas.id', 'nama_siswa', 'tingkat_sekolah', 'jenis_kebutuhan', 'nominal_bantuan', 'status_siswa', 'sekolahs.nama_sekolah', 'sekolahs.kota_sekolah')
+            ->get();
 
-        $kotaOptions = Siswa::with('sekolah')
+        $kotaOptions = Siswa::join('sekolahs', 'siswas.sekolah_id', '=', 'sekolahs.id')
             ->where('status_siswa', 'butuh_bantuan')
-            ->get()
-            ->pluck('sekolah.kota_sekolah')
-            ->unique()
-            ->values();
+            ->distinct()
+            ->pluck('sekolahs.kota_sekolah');
 
         $kebutuhanOptions = Siswa::where('status_siswa', 'butuh_bantuan')
-            ->pluck('jenis_kebutuhan')
-            ->unique()
-            ->values();
+            ->distinct()
+            ->pluck('jenis_kebutuhan');
 
         return Inertia::render('Donatur/Dashboard', [
             'siswas' => $siswas,
@@ -49,40 +36,24 @@ class DonaturController extends Controller
 
     public function detailSiswa(int $id)
     {
-        $siswa = Siswa::with('sekolah')->findOrFail($id);
+        $siswa = Siswa::select('siswas.id', 'nama_siswa', 'kelas_siswa', 'tingkat_sekolah', 'jenis_kebutuhan', 'nominal_bantuan', 'status_siswa', 'sekolahs.nama_sekolah', 'sekolahs.kota_sekolah')
+            ->join('sekolahs', 'siswas.sekolah_id', '=', 'sekolahs.id')
+            ->where('siswas.id', $id)
+            ->firstOrFail();
 
         return Inertia::render('Donatur/DetailSiswa', [
-            'siswa' => [
-                'id' => $siswa->id,
-                'nama_siswa' => $siswa->nama_siswa,
-                'kelas_siswa' => $siswa->kelas_siswa,
-                'tingkat_sekolah' => $siswa->tingkat_sekolah,
-                'jenis_kebutuhan' => $siswa->jenis_kebutuhan,
-                'nominal_bantuan' => $siswa->nominal_bantuan,
-                'status_siswa' => $siswa->status_siswa,
-                'nama_sekolah' => $siswa->sekolah->nama_sekolah,
-                'kota_sekolah' => $siswa->sekolah->kota_sekolah,
-            ],
+            'siswa' => $siswa,
         ]);
     }
 
     public function riwayat()
     {
-        $donasis = Donasi::with('siswa.sekolah')
-            ->where('user_id', Auth::id())
-            ->latest()
-            ->get()
-            ->map(function ($donasi) {
-                return [
-                    'id' => $donasi->id,
-                    'nama_siswa' => $donasi->siswa->nama_siswa,
-                    'nama_sekolah' => $donasi->siswa->sekolah->nama_sekolah,
-                    'nominal' => $donasi->nominal,
-                    'metode_pembayaran' => $donasi->metode_pembayaran,
-                    'status_donasi' => $donasi->status_donasi,
-                    'created_at' => $donasi->created_at,
-                ];
-            });
+        $donasis = Donasi::select('donasis.id', 'nominal', 'metode_pembayaran', 'status_donasi', 'donasis.created_at', 'siswas.nama_siswa', 'sekolahs.nama_sekolah')
+            ->join('siswas', 'donasis.siswa_id', '=', 'siswas.id')
+            ->join('sekolahs', 'siswas.sekolah_id', '=', 'sekolahs.id')
+            ->where('donasis.user_id', Auth::id())
+            ->latest('donasis.created_at')
+            ->get();
 
         return Inertia::render('Donatur/Riwayat', [
             'donasis' => $donasis,

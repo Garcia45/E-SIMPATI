@@ -13,22 +13,26 @@ class AdminController extends Controller
 {
     public function dashboard()
     {
-        $totalSiswa = Siswa::count();
-        $totalTerbantu = Siswa::where('status_siswa', 'sudah_terbantu')->count();
-        $donaturAktif = User::where('peran', 'donatur')->count();
-        $totalDonasi = Donasi::where('status_donasi', 'berhasil')->sum('nominal');
+        $stats = \Illuminate\Support\Facades\DB::selectOne("
+            SELECT 
+                (SELECT COUNT(*) FROM siswas) as total_siswa,
+                (SELECT COUNT(*) FROM siswas WHERE status_siswa = 'sudah_terbantu') as total_terbantu,
+                (SELECT COUNT(*) FROM users WHERE peran = 'donatur') as donatur_aktif,
+                (SELECT COALESCE(SUM(nominal), 0) FROM donasis WHERE status_donasi = 'berhasil') as total_donasi
+        ");
 
-        $pendaftaranTerbaru = Sekolah::with('user')
+        $pendaftaranTerbaru = Sekolah::select('id', 'user_id', 'nama_sekolah', 'kota_sekolah', 'status_akun', 'created_at')
+            ->with('user:id,email')
             ->latest()
             ->take(5)
             ->get();
 
         return Inertia::render('Admin/Dashboard', [
             'stats' => [
-                'total_siswa' => $totalSiswa,
-                'total_terbantu' => $totalTerbantu,
-                'donatur_aktif' => $donaturAktif,
-                'total_donasi' => $totalDonasi,
+                'total_siswa' => $stats->total_siswa,
+                'total_terbantu' => $stats->total_terbantu,
+                'donatur_aktif' => $stats->donatur_aktif,
+                'total_donasi' => $stats->total_donasi,
             ],
             'pendaftaranTerbaru' => $pendaftaranTerbaru,
         ]);
@@ -36,7 +40,9 @@ class AdminController extends Controller
 
     public function pendaftaran(Request $request)
     {
-        $query = Sekolah::with('user')->latest();
+        $query = Sekolah::select('id', 'user_id', 'nama_sekolah', 'kota_sekolah', 'no_telepon_sekolah', 'status_akun', 'created_at')
+            ->with('user:id,email')
+            ->latest();
 
         if ($request->filled('status') && $request->status !== 'semua') {
             $query->where('status_akun', $request->status);
