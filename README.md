@@ -228,18 +228,3 @@ php artisan serve --port=8080
 - **Arsitektur:** Lihat `ARCHITECTURE.md`
 - **Panduan AI:** Lihat `CLAUDE.md`
 
----
-
-## Tim Pengembang
-
-**Kelompok 489 - PPL**
-
-| No | Nama | FR |
-|----|------|----|
-| 1 | Nadya Maulida Rahmadien | FR-01, FR-02 |
-| 2 | Dwi Rani Amelia | FR-03, FR-03b, FR-04 |
-| 3 | Muhammad Garcia Lubis | FR-05, FR-06 |
-| 4 | Farhan | FR-07, FR-08 |
-| 5 | Alvia Ulan Dari | FR-09, FR-10 |
-| 6 | Muhammad Wildan Naufal Maula | FR-11, FR-12 |
-| 7 | Fajar Maulana | FR-13, Project Manager |
