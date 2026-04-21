@@ -1,5 +1,7 @@
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
+import KotaAutocomplete from '@/Components/KotaAutocomplete';
+import kotaKabupatenIndonesia from '@/data/kotaKabupaten';
 
 const EyeIcon = () => (
     <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -19,6 +21,8 @@ export default function RegisterSekolah() {
     const [showPassword, setShowPassword] = useState(false);
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
     const [agreeTerms, setAgreeTerms] = useState(false);
+    const [phoneNumber, setPhoneNumber] = useState('');
+    const [clientErrors, setClientErrors] = useState({});
 
     const { data, setData, post, processing, errors } = useForm({
         nama_sekolah: '',
@@ -29,12 +33,98 @@ export default function RegisterSekolah() {
         password_confirmation: '',
     });
 
+    // Validasi kota - harus dari daftar yang valid
+    const validateKota = (value) => {
+        if (!value) return null;
+        if (/\d/.test(value)) {
+            return 'Kota/Kabupaten tidak boleh mengandung angka';
+        }
+        if (value.length >= 2 && !kotaKabupatenIndonesia.some(k => k.toLowerCase().includes(value.toLowerCase()))) {
+            return 'Kota/Kabupaten tidak ditemukan dalam daftar';
+        }
+        return null;
+    };
+
+    // Validasi nomor telepon Indonesia
+    const validatePhone = (value) => {
+        if (!value) return null;
+        if (value.length > 0 && value.length < 9) {
+            return 'Nomor telepon minimal 9 digit (contoh: 8123456789)';
+        }
+        if (value.length > 13) {
+            return 'Nomor telepon maksimal 13 digit';
+        }
+        return null;
+    };
+
+    // Validasi email
+    const validateEmail = (value) => {
+        if (!value) return null;
+        // Regex untuk validasi email
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!emailRegex.test(value)) {
+            return 'Format email tidak valid (contoh: nama@email.com)';
+        }
+        return null;
+    };
+
+    // Handle perubahan email dengan validasi
+    const handleEmailChange = (e) => {
+        const value = e.target.value;
+        setData('email', value);
+        const error = validateEmail(value);
+        setClientErrors(prev => ({ ...prev, email: error }));
+    };
+
+    // Handle perubahan kota dengan validasi
+    const handleKotaChange = (value) => {
+        setData('kota_sekolah', value);
+        const error = validateKota(value);
+        setClientErrors(prev => ({ ...prev, kota_sekolah: error }));
+    };
+
+    // Handle perubahan nomor telepon - hanya angka
+    const handlePhoneChange = (e) => {
+        const value = e.target.value;
+        // Hanya izinkan angka
+        const numbersOnly = value.replace(/\D/g, '');
+        
+        // Maksimal 13 digit
+        const trimmed = numbersOnly.slice(0, 13);
+        
+        setPhoneNumber(trimmed);
+        setData('no_telepon_sekolah', trimmed ? `+62${trimmed}` : '');
+        
+        const error = validatePhone(trimmed);
+        setClientErrors(prev => ({ ...prev, no_telepon_sekolah: error }));
+    };
+
+    // Cek apakah form valid untuk submit
+    const isFormValid = () => {
+        const kotaValid = data.kota_sekolah && kotaKabupatenIndonesia.includes(data.kota_sekolah);
+        const phoneValid = phoneNumber.length >= 9 && phoneNumber.length <= 13;
+        return kotaValid && phoneValid && !clientErrors.kota_sekolah && !clientErrors.no_telepon_sekolah;
+    };
+
     const handleSubmit = (e) => {
         e.preventDefault();
         if (!agreeTerms) {
             alert('Anda harus menyetujui syarat dan ketentuan');
             return;
         }
+        
+        // Validasi kota harus dari daftar
+        if (!kotaKabupatenIndonesia.includes(data.kota_sekolah)) {
+            setClientErrors(prev => ({ ...prev, kota_sekolah: 'Pilih kota/kabupaten dari daftar yang tersedia' }));
+            return;
+        }
+        
+        // Validasi nomor telepon
+        if (phoneNumber.length < 9) {
+            setClientErrors(prev => ({ ...prev, no_telepon_sekolah: 'Nomor telepon minimal 9 digit' }));
+            return;
+        }
+        
         post(route('register.sekolah'));
     };
 
@@ -122,27 +212,21 @@ export default function RegisterSekolah() {
                             <label className="block text-sm font-medium text-gray-700 mb-1.5">
                                 Kota/Kabupaten <span className="text-red-500">*</span>
                             </label>
-                            <div className="relative">
-                                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                            <KotaAutocomplete
+                                value={data.kota_sekolah}
+                                onChange={handleKotaChange}
+                                error={errors.kota_sekolah || clientErrors.kota_sekolah}
+                                placeholder="Ketik nama kota/kabupaten..."
+                            />
+                            <p className="text-xs text-gray-400 mt-1">Ketik minimal 2 huruf untuk mencari, lalu pilih dari daftar</p>
+                            {(clientErrors.kota_sekolah || errors.kota_sekolah) && (
+                                <p className="text-red-500 text-xs mt-1.5 flex items-center gap-1">
+                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                                     </svg>
-                                </div>
-                                <input
-                                    type="text"
-                                    value={data.kota_sekolah}
-                                    onChange={(e) => setData('kota_sekolah', e.target.value)}
-                                    className={`w-full border ${errors.kota_sekolah ? 'border-red-300' : 'border-gray-300'} rounded-lg pl-10 pr-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-green-400 transition-all`}
-                                    placeholder="Contoh: Bandung"
-                                />
-                            </div>
-                            {errors.kota_sekolah && <p className="text-red-500 text-xs mt-1.5 flex items-center gap-1">
-                                <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                </svg>
-                                {errors.kota_sekolah}
-                            </p>}
+                                    {clientErrors.kota_sekolah || errors.kota_sekolah}
+                                </p>
+                            )}
                         </div>
 
                         {/* No Telepon Sekolah */}
@@ -151,25 +235,36 @@ export default function RegisterSekolah() {
                                 No. Telepon Sekolah <span className="text-red-500">*</span>
                             </label>
                             <div className="relative">
-                                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
-                                    </svg>
+                                <div className="absolute inset-y-0 left-0 flex items-center">
+                                    <span className="pl-3 pr-2 text-gray-500 text-sm font-medium border-r border-gray-300 bg-gray-50 py-2.5 rounded-l-lg">
+                                        +62
+                                    </span>
                                 </div>
                                 <input
                                     type="tel"
-                                    value={data.no_telepon_sekolah}
-                                    onChange={(e) => setData('no_telepon_sekolah', e.target.value)}
-                                    className={`w-full border ${errors.no_telepon_sekolah ? 'border-red-300' : 'border-gray-300'} rounded-lg pl-10 pr-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-green-400 transition-all`}
-                                    placeholder="022xxxxxxx"
+                                    value={phoneNumber}
+                                    onChange={handlePhoneChange}
+                                    className={`w-full border ${clientErrors.no_telepon_sekolah || errors.no_telepon_sekolah ? 'border-red-300' : 'border-gray-300'} rounded-lg pl-16 pr-10 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-green-400 transition-all`}
+                                    placeholder="8123456789"
+                                    maxLength={13}
                                 />
+                                {phoneNumber && phoneNumber.length < 9 && (
+                                    <div className="absolute inset-y-0 right-0 pr-3 flex items-center">
+                                        <span className="text-xs text-gray-400">{phoneNumber.length}/9</span>
+                                    </div>
+                                )}
                             </div>
-                            {errors.no_telepon_sekolah && <p className="text-red-500 text-xs mt-1.5 flex items-center gap-1">
-                                <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                </svg>
-                                {errors.no_telepon_sekolah}
-                            </p>}
+                            <p className="text-xs text-gray-400 mt-1">
+                                Masukkan nomor tanpa 0 di depan (contoh: 8123456789)
+                            </p>
+                            {(clientErrors.no_telepon_sekolah || errors.no_telepon_sekolah) && (
+                                <p className="text-red-500 text-xs mt-1.5 flex items-center gap-1">
+                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                    </svg>
+                                    {clientErrors.no_telepon_sekolah || errors.no_telepon_sekolah}
+                                </p>
+                            )}
                         </div>
 
                         {/* Email */}
@@ -186,17 +281,19 @@ export default function RegisterSekolah() {
                                 <input
                                     type="email"
                                     value={data.email}
-                                    onChange={(e) => setData('email', e.target.value)}
-                                    className={`w-full border ${errors.email ? 'border-red-300' : 'border-gray-300'} rounded-lg pl-10 pr-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-green-400 transition-all`}
+                                    onChange={handleEmailChange}
+                                    className={`w-full border ${clientErrors.email || errors.email ? 'border-red-300' : 'border-gray-300'} rounded-lg pl-10 pr-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-green-400 transition-all`}
                                     placeholder="sekolah@email.com"
                                 />
                             </div>
-                            {errors.email && <p className="text-red-500 text-xs mt-1.5 flex items-center gap-1">
-                                <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                </svg>
-                                {errors.email}
-                            </p>}
+                            {(clientErrors.email || errors.email) && (
+                                <p className="text-red-500 text-xs mt-1.5 flex items-center gap-1">
+                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                    </svg>
+                                    {clientErrors.email || errors.email}
+                                </p>
+                            )}
                         </div>
 
                         {/* Password */}

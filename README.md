@@ -2,59 +2,87 @@
 
 **Sistem Informasi Manajemen Pendidikan dan Bantuan Terintegrasi**
 
-E-SIMPATI adalah platform web yang menghubungkan donatur dengan siswa kurang mampu melalui sekolah-sekolah yang terdaftar, memungkinkan penyaluran bantuan pendidikan secara transparan dan terkelola.
+Platform web yang menghubungkan donatur dengan siswa kurang mampu melalui sekolah-sekolah terdaftar.
 
-## Tech Stack
+---
 
-| Layer | Teknologi |
-|-------|-----------|
-| Backend | Laravel 11 |
-| Frontend | Inertia.js + React.js |
-| Database | MySQL |
-| Tabel Data | TanStack Table v8 |
-| Styling | Tailwind CSS |
-| Autentikasi | Laravel Sanctum (session) |
-| OAuth | Google via Laravel Socialite |
-| Background Jobs | Laravel Jobs + Scheduler |
+## Panduan Menjalankan Project dari Awal
 
-## Fitur Utama
+### 1. Cek Prasyarat
 
-### Admin
-- Dashboard statistik (total siswa, siswa terbantu, donatur aktif, total donasi)
-- Manajemen pendaftaran sekolah (approve/reject)
-- Filter pendaftaran berdasarkan status
-
-### Sekolah
-- Registrasi & menunggu approval admin
-- CRUD data siswa yang membutuhkan bantuan
-- Dashboard dengan status setiap siswa
-
-### Donatur
-- Daftar siswa dengan filter dinamis (kota, jenjang, jenis kebutuhan) menggunakan TanStack Table
-- Detail siswa & proses donasi
-- Payment gateway simulasi dengan countdown 30 menit real-time
-- Auto-cancel donasi timeout (background job)
-- Riwayat donasi
-
-## Cara Install
+Pastikan semua tools berikut sudah terinstall:
 
 ```bash
-# 1. Clone repository
-git clone [repo-url]
-cd e-simpati
+# Cek PHP (minimal 8.2)
+php -v
+# Output: PHP 8.2.x atau lebih tinggi
 
-# 2. Install PHP dependencies
+# Cek Composer
+composer -V
+# Output: Composer version 2.x.x
+
+# Cek Node.js (minimal 18)
+node -v
+# Output: v18.x.x atau lebih tinggi
+
+# Cek NPM
+npm -v
+# Output: 9.x.x atau lebih tinggi
+
+# Cek MySQL (pastikan service berjalan)
+mysql --version
+# Output: mysql Ver 8.x.x
+```
+
+**Jika belum terinstall:**
+- PHP & MySQL: Install [Laragon](https://laragon.org/download/) (Windows) atau [XAMPP](https://www.apachefriends.org/)
+- Composer: https://getcomposer.org/download/
+- Node.js: https://nodejs.org/
+
+---
+
+### 2. Clone & Setup Project
+
+```bash
+# Clone repository
+git clone https://github.com/KELOMPOK-PPL-E/E-SIMPATI.git
+cd E-SIMPATI
+
+# Install PHP dependencies
 composer install
 
-# 3. Install JS dependencies
+# Install JavaScript dependencies
 npm install
+```
 
-# 4. Konfigurasi environment
+---
+
+### 3. Konfigurasi Environment
+
+```bash
+# Copy file environment
 cp .env.example .env
+
+# Generate application key
 php artisan key:generate
 ```
 
-### 5. Konfigurasi database di .env
+---
+
+### 4. Setup Database
+
+**Buat database MySQL:**
+
+```bash
+# Login ke MySQL
+mysql -u root -p
+
+# Buat database (di MySQL prompt)
+CREATE DATABASE e_simpati;
+EXIT;
+```
+
+**Edit file `.env`:**
 
 ```env
 DB_CONNECTION=mysql
@@ -62,99 +90,143 @@ DB_HOST=127.0.0.1
 DB_PORT=3306
 DB_DATABASE=e_simpati
 DB_USERNAME=root
-DB_PASSWORD=your_password
+DB_PASSWORD=           # kosongkan jika tidak ada password
 ```
 
-### 6. Konfigurasi Google OAuth di .env
+---
 
-Buat OAuth credentials di [Google Cloud Console](https://console.cloud.google.com/):
-
-```env
-GOOGLE_CLIENT_ID=your-google-client-id
-GOOGLE_CLIENT_SECRET=your-google-client-secret
-GOOGLE_REDIRECT_URI=http://localhost:8000/auth/google/callback
-```
-
-### 7. Jalankan migrasi & seeder
+### 5. Jalankan Migrasi & Seeder
 
 ```bash
+# Buat tabel dan isi data awal
 php artisan migrate --seed
 ```
 
-### 8. Jalankan aplikasi
+**Jika error, coba:**
+```bash
+# Reset dan migrasi ulang
+php artisan migrate:fresh --seed
+```
+
+---
+
+### 6. (Opsional) Setup Google OAuth
+
+Untuk fitur login dengan Google:
+
+1. Buka [Google Cloud Console](https://console.cloud.google.com/)
+2. Buat project baru atau pilih existing
+3. Aktifkan Google+ API
+4. Buat OAuth 2.0 credentials
+5. Tambahkan ke `.env`:
+
+```env
+GOOGLE_CLIENT_ID=your-client-id
+GOOGLE_CLIENT_SECRET=your-client-secret
+GOOGLE_REDIRECT_URI=http://127.0.0.1:8000/auth/google/callback
+```
+
+---
+
+### 7. Jalankan Aplikasi
+
+**Buka 2 terminal:**
 
 ```bash
-# Terminal 1 - Laravel server
+# Terminal 1 - Laravel Server
 php artisan serve
+# Output: Server running on [http://127.0.0.1:8000]
 
-# Terminal 2 - Vite dev server
+# Terminal 2 - Vite Dev Server (untuk hot reload)
 npm run dev
+# Output: VITE ready in xxx ms
+```
 
-# (Opsional) Terminal 3 - Queue worker untuk background jobs
+**Buka browser:** http://127.0.0.1:8000
+
+---
+
+### 8. (Opsional) Background Jobs
+
+Untuk fitur auto-cancel donasi timeout:
+
+```bash
+# Terminal 3 - Queue Worker
 php artisan queue:work
 
-# (Opsional) Terminal 4 - Scheduler
+# Terminal 4 - Scheduler (jalankan setiap menit)
 php artisan schedule:work
 ```
 
-Buka browser ke `http://localhost:8000`
+---
 
-## Akun Default
+## Akun Login Default
 
 | Peran | Email | Password |
 |-------|-------|----------|
-| Admin | admin@simpati.com | admin123 |
-| Sekolah (demo) | sdn1bandung@simpati.com | sekolah123 |
-| Sekolah (demo) | smpn2jakarta@simpati.com | sekolah123 |
-| Donatur (demo) | donatur1@simpati.com | donatur123 |
-| Donatur (demo) | donatur2@simpati.com | donatur123 |
+| **Admin** | admin@simpati.com | password123 |
+| Sekolah | sdn1bandung@simpati.com | sekolah123 |
+| Sekolah | smpn2jakarta@simpati.com | sekolah123 |
+| Donatur | donatur1@simpati.com | donatur123 |
+| Donatur | donatur2@simpati.com | donatur123 |
 
-## Struktur Halaman
+---
 
-```
-resources/js/
-├── app.jsx                    # Entry point Inertia
-├── Layouts/
-│   ├── AdminLayout.jsx
-│   ├── SekolahLayout.jsx
-│   └── DonaturLayout.jsx
-└── Pages/
-    ├── Auth/
-    │   ├── Login.jsx
-    │   ├── RegisterDonatur.jsx
-    │   └── RegisterSekolah.jsx
-    ├── Admin/
-    │   ├── Dashboard.jsx
-    │   └── Pendaftaran.jsx
-    ├── Sekolah/
-    │   ├── Dashboard.jsx
-    │   ├── TambahSiswa.jsx
-    │   └── EditSiswa.jsx
-    └── Donatur/
-        ├── Dashboard.jsx       # TanStack Table + filter dinamis
-        ├── DetailSiswa.jsx
-        ├── PaymentGateway.jsx  # Countdown 30 menit
-        └── Riwayat.jsx
+## Build untuk Production
+
+```bash
+# Build assets
+npm run build
+
+# Clear cache
+php artisan config:clear
+php artisan cache:clear
+php artisan route:clear
+php artisan view:clear
 ```
 
-## Business Logic
+---
 
-- **Race condition protection**: `DB::transaction()` + `lockForUpdate()` saat proses donasi
-- **Auto-cancel**: Job `AutoCancelDonasiTimeout` berjalan setiap menit via Laravel Scheduler
-- **Role-based access**: Middleware `RoleMiddleware` untuk admin/sekolah/donatur
-- **Sekolah approval**: Middleware `CheckSekolahApproved` sebelum kelola data siswa
+## Troubleshooting
 
-## Catatan Mingguan
+### Error: "SQLSTATE[HY000] [1049] Unknown database"
+```bash
+# Pastikan database sudah dibuat
+mysql -u root -p -e "CREATE DATABASE IF NOT EXISTS e_simpati;"
+```
 
-### Minggu 1 — 13–17 April 2026
+### Error: "Vite manifest not found"
+```bash
+# Jalankan build atau dev server
+npm run dev
+# atau
+npm run build
+```
 
-| Hari | Kegiatan |
-|------|----------|
-| Senin, 13 Apr | Instalasi PHP 8.x dan konfigurasi environment lokal |
-| Selasa, 14 Apr | Instalasi Composer dan verifikasi dependensi PHP |
-| Rabu, 15 Apr | Instalasi Laragon, setup virtual host dan MySQL lokal |
-| Kamis, 16 Apr | Buat repository GitHub, initial commit, konfigurasi `.gitignore` |
-| Jumat, 17 Apr | Push project ke GitHub, sinkronisasi branch main |
+### Error: "Class not found"
+```bash
+composer dump-autoload
+php artisan config:clear
+```
+
+### Error: "Mix manifest does not exist"
+```bash
+npm run build
+```
+
+### Port 8000 sudah digunakan
+```bash
+# Gunakan port lain
+php artisan serve --port=8080
+```
+
+---
+
+## Dokumentasi Tambahan
+
+- **Struktur File:** Lihat `STRUKTUR_PROJECT.md`
+- **Arsitektur:** Lihat `ARCHITECTURE.md`
+- **Panduan AI:** Lihat `CLAUDE.md`
 
 ---
 

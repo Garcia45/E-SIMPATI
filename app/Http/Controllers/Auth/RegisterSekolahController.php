@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Data\KotaKabupaten;
 use App\Http\Controllers\Controller;
 use App\Models\Sekolah;
 use App\Models\User;
@@ -23,10 +24,22 @@ class RegisterSekolahController extends Controller
     {
         $request->validate([
             'nama_sekolah' => 'required|string|max:255',
-            'kota_sekolah' => 'required|string|max:255',
-            'no_telepon_sekolah' => 'required|string|max:20',
+            'kota_sekolah' => ['required', 'string', 'max:255', function ($attribute, $value, $fail) {
+                if (!KotaKabupaten::isValid($value)) {
+                    $fail('Kota/Kabupaten tidak valid. Silakan pilih dari daftar yang tersedia.');
+                }
+            }],
+            'no_telepon_sekolah' => ['required', 'string', 'regex:/^\+62[0-9]{9,13}$/', function ($attribute, $value, $fail) {
+                // Validasi format nomor telepon Indonesia (+62 diikuti 9-13 digit)
+                $number = preg_replace('/^\+62/', '', $value);
+                if (strlen($number) < 9 || strlen($number) > 13) {
+                    $fail('Nomor telepon harus 9-13 digit setelah +62.');
+                }
+            }],
             'email' => 'required|string|email|max:255|unique:users',
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
+        ], [
+            'no_telepon_sekolah.regex' => 'Format nomor telepon tidak valid. Gunakan format +62 diikuti 9-13 digit.',
         ]);
 
         $user = User::create([
