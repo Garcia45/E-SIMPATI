@@ -265,4 +265,15 @@ npm run build              # Build untuk production
 
 ---
 
+## Library Tambahan
+
+| Library | Kegunaan |
+|---------|----------|
+| SweetAlert2 | Alert/konfirmasi dialog yang menarik |
+| TanStack Table | Tabel data dengan filter dan sorting |
+| Tailwind CSS | Utility-first CSS framework |
+| @iconify/react | Icon library dengan ribuan icon (mdi, heroicons, dll) |
+
+---
+
 **Terakhir diupdate:** 22 April 2026

@@ -225,6 +225,5 @@ php artisan serve --port=8080
 ## Dokumentasi Tambahan
 
 - **Struktur File:** Lihat `STRUKTUR_PROJECT.md`
-- **Arsitektur:** Lihat `ARCHITECTURE.md`
-- **Panduan AI:** Lihat `CLAUDE.md`
+
 
