@@ -1,39 +1,52 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import AdminLayout from '@/Layouts/AdminLayout';
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
+import Swal from 'sweetalert2';
+import { Icon } from '@iconify/react';
 
-function StatCard({ title, value, color }) {
-    const colors = {
-        blue: 'bg-blue-500',
-        green: 'bg-green-500',
-        purple: 'bg-purple-500',
-        orange: 'bg-orange-500',
+function StatCard({ title, value, icon, color }) {
+    const colorClasses = {
+        blue: 'from-blue-500 to-blue-600',
+        green: 'from-green-500 to-green-600',
+        purple: 'from-purple-500 to-purple-600',
+        orange: 'from-orange-500 to-orange-600',
     };
 
     return (
-        <div className="bg-white rounded-xl shadow p-6">
-            <div className={`inline-flex items-center justify-center w-12 h-12 ${colors[color]} rounded-lg mb-3`}>
-                <div className="w-6 h-6 bg-white opacity-80 rounded" />
+        <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-md transition-shadow">
+            <div className="p-6">
+                <div className="flex items-center justify-between">
+                    <div>
+                        <p className="text-sm font-medium text-gray-500">{title}</p>
+                        <p className="text-2xl font-bold text-gray-900 mt-2">{value}</p>
+                    </div>
+                    <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${colorClasses[color]} flex items-center justify-center shadow-lg`}>
+                        <Icon icon={icon} className="w-6 h-6 text-white" />
+                    </div>
+                </div>
             </div>
-            <p className="text-sm text-gray-500">{title}</p>
-            <p className="text-2xl font-bold text-gray-800 mt-1">{value}</p>
         </div>
     );
 }
 
 const peranBadge = {
-    admin: 'bg-blue-100 text-blue-800',
-    sekolah: 'bg-green-100 text-green-800',
-    donatur: 'bg-yellow-100 text-yellow-800',
+    admin: 'bg-blue-100 text-blue-800 border border-blue-200',
+    sekolah: 'bg-green-100 text-green-800 border border-green-200',
+    donatur: 'bg-yellow-100 text-yellow-800 border border-yellow-200',
 };
 
 const statusAkunBadge = {
-    disetujui: 'bg-green-100 text-green-800',
-    pending: 'bg-yellow-100 text-yellow-800',
-    ditolak: 'bg-red-100 text-red-800',
+    disetujui: 'bg-green-100 text-green-800 border border-green-200',
+    pending: 'bg-yellow-100 text-yellow-800 border border-yellow-200',
+    ditolak: 'bg-red-100 text-red-800 border border-red-200',
 };
 
-const tabs = ['Semua Akun', 'Akun Sekolah', 'Akun Donatur', 'Akun Admin'];
+const tabs = [
+    { key: 'Semua Akun', icon: 'mdi:account-multiple' },
+    { key: 'Akun Sekolah', icon: 'mdi:school' },
+    { key: 'Akun Donatur', icon: 'mdi:heart' },
+    { key: 'Akun Admin', icon: 'mdi:shield-account' },
+];
 const filterSekolahOptions = ['Semua Status', 'Aktif', 'Tidak Aktif', 'Pending'];
 
 export default function Akun({ users, sekolahs, donaturs, admins, stats }) {
@@ -41,6 +54,28 @@ export default function Akun({ users, sekolahs, donaturs, admins, stats }) {
     const [activeTab, setActiveTab] = useState('Semua Akun');
     const [filterSekolah, setFilterSekolah] = useState('Semua Status');
     const [searchDonatur, setSearchDonatur] = useState('');
+
+    // Show SweetAlert for flash messages
+    useEffect(() => {
+        if (flash?.success) {
+            Swal.fire({
+                icon: 'success',
+                title: 'Berhasil!',
+                text: flash.success,
+                confirmButtonColor: '#4F46E5',
+                timer: 3000,
+                timerProgressBar: true,
+            });
+        }
+        if (flash?.error) {
+            Swal.fire({
+                icon: 'error',
+                title: 'Gagal!',
+                text: flash.error,
+                confirmButtonColor: '#4F46E5',
+            });
+        }
+    }, [flash]);
 
     const formatDate = (dateString) => {
         return new Date(dateString).toLocaleDateString('id-ID', {
@@ -57,28 +92,104 @@ export default function Akun({ users, sekolahs, donaturs, admins, stats }) {
         return true;
     };
 
-    const handleNonaktifkan = (id) => {
-        if (confirm('Nonaktifkan akun sekolah ini?')) {
-            router.put(route('admin.akun.sekolah.nonaktifkan', id));
-        }
+    const handleNonaktifkan = (sekolah) => {
+        Swal.fire({
+            title: 'Nonaktifkan Akun?',
+            html: `
+                <div class="text-left">
+                    <p class="mb-2">Anda akan menonaktifkan akun:</p>
+                    <div class="bg-gray-50 p-3 rounded-lg">
+                        <p class="font-semibold">${sekolah.nama_sekolah}</p>
+                        <p class="text-sm text-gray-600">${sekolah.kota_sekolah}</p>
+                    </div>
+                </div>
+            `,
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#EF4444',
+            cancelButtonColor: '#6B7280',
+            confirmButtonText: 'Ya, Nonaktifkan',
+            cancelButtonText: 'Batal',
+        }).then((result) => {
+            if (result.isConfirmed) {
+                router.put(route('admin.akun.sekolah.nonaktifkan', sekolah.id));
+            }
+        });
     };
 
-    const handleAktifkan = (id) => {
-        if (confirm('Aktifkan akun sekolah ini?')) {
-            router.put(route('admin.akun.sekolah.aktifkan', id));
-        }
+    const handleAktifkan = (sekolah) => {
+        Swal.fire({
+            title: 'Aktifkan Akun?',
+            html: `
+                <div class="text-left">
+                    <p class="mb-2">Anda akan mengaktifkan kembali akun:</p>
+                    <div class="bg-gray-50 p-3 rounded-lg">
+                        <p class="font-semibold">${sekolah.nama_sekolah}</p>
+                        <p class="text-sm text-gray-600">${sekolah.kota_sekolah}</p>
+                    </div>
+                </div>
+            `,
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonColor: '#10B981',
+            cancelButtonColor: '#6B7280',
+            confirmButtonText: 'Ya, Aktifkan',
+            cancelButtonText: 'Batal',
+        }).then((result) => {
+            if (result.isConfirmed) {
+                router.put(route('admin.akun.sekolah.aktifkan', sekolah.id));
+            }
+        });
     };
 
-    const handleSetujui = (id) => {
-        if (confirm('Setujui akun sekolah ini?')) {
-            router.put(route('admin.pendaftaran.approve', id));
-        }
+    const handleSetujui = (sekolah) => {
+        Swal.fire({
+            title: 'Setujui Akun?',
+            html: `
+                <div class="text-left">
+                    <p class="mb-2">Anda akan menyetujui akun:</p>
+                    <div class="bg-gray-50 p-3 rounded-lg">
+                        <p class="font-semibold">${sekolah.nama_sekolah}</p>
+                        <p class="text-sm text-gray-600">${sekolah.kota_sekolah}</p>
+                    </div>
+                </div>
+            `,
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonColor: '#10B981',
+            cancelButtonColor: '#6B7280',
+            confirmButtonText: 'Ya, Setujui',
+            cancelButtonText: 'Batal',
+        }).then((result) => {
+            if (result.isConfirmed) {
+                router.put(route('admin.pendaftaran.approve', sekolah.id));
+            }
+        });
     };
 
-    const handleTolak = (id) => {
-        if (confirm('Tolak akun sekolah ini?')) {
-            router.put(route('admin.pendaftaran.reject', id));
-        }
+    const handleTolak = (sekolah) => {
+        Swal.fire({
+            title: 'Tolak Akun?',
+            html: `
+                <div class="text-left">
+                    <p class="mb-2">Anda akan menolak akun:</p>
+                    <div class="bg-gray-50 p-3 rounded-lg">
+                        <p class="font-semibold">${sekolah.nama_sekolah}</p>
+                        <p class="text-sm text-gray-600">${sekolah.kota_sekolah}</p>
+                    </div>
+                </div>
+            `,
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#EF4444',
+            cancelButtonColor: '#6B7280',
+            confirmButtonText: 'Ya, Tolak',
+            cancelButtonText: 'Batal',
+        }).then((result) => {
+            if (result.isConfirmed) {
+                router.put(route('admin.pendaftaran.reject', sekolah.id));
+            }
+        });
     };
 
     const filteredSekolahs = useMemo(() => {
@@ -101,40 +212,45 @@ export default function Akun({ users, sekolahs, donaturs, admins, stats }) {
         <AdminLayout>
             <Head title="Manajemen Akun" />
 
-            <div className="mb-6">
-                <h1 className="text-2xl font-bold text-gray-800">Manajemen Akun</h1>
-                <p className="text-gray-500 text-sm mt-1">Kelola semua akun pengguna dalam sistem</p>
-            </div>
+            {/* Page Header */}
+            <section className="mb-8">
+                <h1 className="text-2xl font-bold text-gray-900">Manajemen Akun</h1>
+                <p className="text-gray-500 mt-1">Kelola semua akun pengguna dalam sistem</p>
+            </section>
 
-            {flash?.success && (
-                <div className="mb-4 p-3 bg-green-50 border border-green-200 text-green-700 rounded-lg text-sm">
-                    {flash.success}
+            {/* Statistics Cards */}
+            <section className="mb-8">
+                <h2 className="text-lg font-semibold text-gray-800 mb-4">Statistik Akun</h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                    <StatCard title="Total Akun" value={stats.total_akun} icon="mdi:account-multiple" color="blue" />
+                    <StatCard title="Sekolah Aktif" value={stats.sekolah_aktif} icon="mdi:school" color="green" />
+                    <StatCard title="Total Donatur" value={stats.total_donatur} icon="mdi:heart" color="purple" />
+                    <StatCard title="Akun Pending" value={stats.akun_pending} icon="mdi:clock-outline" color="orange" />
                 </div>
-            )}
+            </section>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-                <StatCard title="Total Akun" value={stats.total_akun} color="blue" />
-                <StatCard title="Akun Sekolah Aktif" value={stats.sekolah_aktif} color="green" />
-                <StatCard title="Akun Donatur" value={stats.total_donatur} color="purple" />
-                <StatCard title="Akun Pending" value={stats.akun_pending} color="orange" />
-            </div>
-
-            <div className="bg-white rounded-xl shadow p-6">
-                <div className="flex gap-2 mb-6 border-b border-gray-200 pb-4">
-                    {tabs.map((tab) => (
-                        <button
-                            key={tab}
-                            onClick={() => setActiveTab(tab)}
-                            className={`px-4 py-2 rounded-lg text-sm font-medium transition ${
-                                activeTab === tab
-                                    ? 'bg-indigo-600 text-white'
-                                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                            }`}
-                        >
-                            {tab}
-                        </button>
-                    ))}
-                </div>
+            {/* Tabs Section */}
+            <section>
+                <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+                    {/* Tab Navigation */}
+                    <div className="px-6 py-4 border-b border-gray-100">
+                        <div className="flex gap-2 flex-wrap">
+                            {tabs.map((tab) => (
+                                <button
+                                    key={tab.key}
+                                    onClick={() => setActiveTab(tab.key)}
+                                    className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all ${
+                                        activeTab === tab.key
+                                            ? 'bg-indigo-600 text-white shadow-md'
+                                            : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                                    }`}
+                                >
+                                    <Icon icon={tab.icon} className="w-4 h-4" />
+                                    {tab.key}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
 
                 {activeTab === 'Semua Akun' && (
                     <div className="overflow-x-auto">
@@ -227,19 +343,19 @@ export default function Akun({ users, sekolahs, donaturs, admins, stats }) {
                                                 </span>
                                             </td>
                                             <td className="px-4 py-3 text-gray-600">{formatDate(sekolah.created_at)}</td>
-                                            <td className="px-4 py-3">
+                                            <td className="px-6 py-4">
                                                 {sekolah.status_akun === 'disetujui' && (
                                                     <button
-                                                        onClick={() => handleNonaktifkan(sekolah.id)}
-                                                        className="px-3 py-1 bg-red-600 text-white text-xs rounded-lg hover:bg-red-700 transition"
+                                                        onClick={() => handleNonaktifkan(sekolah)}
+                                                        className="inline-flex items-center gap-1 px-3 py-1.5 bg-red-600 text-white text-xs font-medium rounded-lg hover:bg-red-700 transition-colors shadow-sm"
                                                     >
                                                         Nonaktifkan
                                                     </button>
                                                 )}
                                                 {sekolah.status_akun === 'ditolak' && (
                                                     <button
-                                                        onClick={() => handleAktifkan(sekolah.id)}
-                                                        className="px-3 py-1 bg-green-600 text-white text-xs rounded-lg hover:bg-green-700 transition"
+                                                        onClick={() => handleAktifkan(sekolah)}
+                                                        className="inline-flex items-center gap-1 px-3 py-1.5 bg-green-600 text-white text-xs font-medium rounded-lg hover:bg-green-700 transition-colors shadow-sm"
                                                     >
                                                         Aktifkan
                                                     </button>
@@ -247,14 +363,14 @@ export default function Akun({ users, sekolahs, donaturs, admins, stats }) {
                                                 {sekolah.status_akun === 'pending' && (
                                                     <div className="flex gap-2">
                                                         <button
-                                                            onClick={() => handleSetujui(sekolah.id)}
-                                                            className="px-3 py-1 bg-green-600 text-white text-xs rounded-lg hover:bg-green-700 transition"
+                                                            onClick={() => handleSetujui(sekolah)}
+                                                            className="inline-flex items-center gap-1 px-3 py-1.5 bg-green-600 text-white text-xs font-medium rounded-lg hover:bg-green-700 transition-colors shadow-sm"
                                                         >
                                                             Setujui
                                                         </button>
                                                         <button
-                                                            onClick={() => handleTolak(sekolah.id)}
-                                                            className="px-3 py-1 bg-red-600 text-white text-xs rounded-lg hover:bg-red-700 transition"
+                                                            onClick={() => handleTolak(sekolah)}
+                                                            className="inline-flex items-center gap-1 px-3 py-1.5 bg-red-600 text-white text-xs font-medium rounded-lg hover:bg-red-700 transition-colors shadow-sm"
                                                         >
                                                             Tolak
                                                         </button>
@@ -357,7 +473,8 @@ export default function Akun({ users, sekolahs, donaturs, admins, stats }) {
                         </table>
                     </div>
                 )}
-            </div>
+                </div>
+            </section>
         </AdminLayout>
     );
 }
