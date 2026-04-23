@@ -25,6 +25,8 @@ class SekolahController extends Controller
                 'id' => $sekolah->id,
                 'nama_sekolah' => $sekolah->nama_sekolah,
                 'kota_sekolah' => $sekolah->kota_sekolah,
+                'no_telepon_sekolah' => $sekolah->no_telepon_sekolah,
+                'email' => $sekolah->user->email,
                 'status_akun' => $sekolah->status_akun,
             ] : null,
             'siswas' => $siswas,
