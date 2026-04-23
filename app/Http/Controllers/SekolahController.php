@@ -43,7 +43,7 @@ class SekolahController extends Controller
             'nama_siswa' => 'required|string|max:255',
             'kelas_siswa' => 'required|string|max:50',
             'tingkat_sekolah' => 'required|in:SD,SMP,SMA',
-            'jenis_kebutuhan' => 'required|string|max:255',
+            'jenis_kebutuhan' => 'required|in:Biaya SPP,Buku,Seragam,ATK',
             'nominal_bantuan' => 'required|numeric|min:0',
         ]);
 
@@ -81,7 +81,7 @@ class SekolahController extends Controller
             'nama_siswa' => 'required|string|max:255',
             'kelas_siswa' => 'required|string|max:50',
             'tingkat_sekolah' => 'required|in:SD,SMP,SMA',
-            'jenis_kebutuhan' => 'required|string|max:255',
+            'jenis_kebutuhan' => 'required|in:Biaya SPP,Buku,Seragam,ATK',
             'nominal_bantuan' => 'required|numeric|min:0',
         ]);
 
