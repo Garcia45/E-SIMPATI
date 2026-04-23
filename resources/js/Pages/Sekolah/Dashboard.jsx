@@ -1,5 +1,6 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import SekolahLayout from '@/Layouts/SekolahLayout';
+import { Icon } from '@iconify/react';
 
 const statusBadge = {
     butuh_bantuan: 'bg-green-100 text-green-800',
@@ -31,7 +32,8 @@ export default function Dashboard({ sekolah, siswas, statusAkun }) {
 
             <div className="mb-6 flex items-center justify-between">
                 <div>
-                    <h1 className="text-2xl font-bold text-gray-800">
+                    <h1 className="text-2xl font-bold text-gray-800 flex items-center gap-2">
+                        <Icon icon="mdi:town-hall" className="w-7 h-7 text-blue-600" />
                         {sekolah?.nama_sekolah ?? 'Dashboard Sekolah'}
                     </h1>
                     <p className="text-gray-500 text-sm mt-1">{sekolah?.kota_sekolah}</p>
@@ -39,7 +41,7 @@ export default function Dashboard({ sekolah, siswas, statusAkun }) {
                 {statusAkun === 'disetujui' && (
                     <Link
                         href={route('sekolah.siswa.create')}
-                        className="px-4 py-2 bg-green-600 text-white text-sm rounded-lg hover:bg-green-700 transition"
+                        className="px-4 py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition"
                     >
                         + Tambah Siswa
                     </Link>
