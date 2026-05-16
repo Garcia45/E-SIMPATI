@@ -1,3 +1,4 @@
+// ini dashboard sekolah
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import SekolahLayout from '@/Layouts/SekolahLayout';
 import { Icon } from '@iconify/react';

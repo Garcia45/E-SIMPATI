@@ -1,3 +1,4 @@
+// ini edit siswa sekolah
 import { Head, Link, useForm } from '@inertiajs/react';
 import SekolahLayout from '@/Layouts/SekolahLayout';
 
